@@ -18,6 +18,9 @@ class SettingsRepositoryImpl(
 
     override suspend fun saveModelName(modelName: String) = dataStore.saveModelName(modelName)
 
+    override suspend fun saveQuickActions(actions: List<QuickAction>) =
+        dataStore.saveQuickActions(actions)
+
     override suspend fun addAction(title: String, prompt: String) {
         val current = settingsFlow.first().quickActions
         val newAction = QuickAction(

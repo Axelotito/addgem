@@ -68,4 +68,8 @@ class SettingsDataStore(
     suspend fun saveActions(actions: List<QuickAction>) {
         context.dataStore.edit { it[Keys.QUICK_ACTIONS] = json.encodeToString(actions) }
     }
+
+    suspend fun saveQuickActions(actions: List<QuickAction>) {
+        context.dataStore.edit { it[Keys.QUICK_ACTIONS] = json.encodeToString(actions) }
+    }
 }

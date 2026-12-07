@@ -12,6 +12,7 @@ interface SettingsRepository {
     suspend fun addAction(title: String, prompt: String)
     suspend fun updateAction(action: QuickAction)
     suspend fun deleteAction(actionId: String)
+    suspend fun saveQuickActions(actions: List<QuickAction>)
 }
 
 interface GeminiRepository {

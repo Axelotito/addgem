@@ -72,7 +72,8 @@ class GeminiRepositoryImpl(
                     ProcessResult.Success(validOptions)
                 }
             } else {
-                ProcessResult.Error(mapHttpError(response.code()))
+                val errorBody = response.errorBody()?.string()
+                ProcessResult.Error(mapHttpError(response.code(), errorBody))
             }
         } catch (e: SocketTimeoutException) {
             ProcessResult.Error("Tiempo de espera agotado. Revisa tu conexión e intenta de nuevo.")
@@ -83,11 +84,25 @@ class GeminiRepositoryImpl(
         }
     }
 
-    private fun mapHttpError(code: Int): String = when (code) {
-        400, 403 -> "API Key inválida o sin permisos. Revísala en Ajustes."
-        404 -> "Modelo no encontrado. Actualiza el nombre del modelo en Ajustes."
-        429 -> "Límite de cuota alcanzado. Intenta más tarde."
-        in 500..599 -> "Error temporal en los servidores de Gemini ($code)."
-        else -> "Error HTTP $code al comunicarse con Gemini."
+    private fun mapHttpError(code: Int, errorBody: String?): String {
+        val apiMessage = try {
+            if (!errorBody.isNullOrBlank()) {
+                org.json.JSONObject(errorBody)
+                    .optJSONObject("error")
+                    ?.optString("message")
+                    ?.takeIf { it.isNotBlank() }
+            } else null
+        } catch (_: Exception) {
+            null
+        }
+
+        return when (code) {
+            400 -> "Petición inválida (400): ${apiMessage ?: "Revisa el modelo o los parámetros."}"
+            403 -> "Sin permisos (403): ${apiMessage ?: "Tu API Key no tiene acceso a este modelo."}"
+            404 -> "Modelo no encontrado (404). Actualiza el nombre del modelo en Ajustes."
+            429 -> "Límite de cuota alcanzado (429). Espera unos segundos e intenta de nuevo."
+            in 500..599 -> "Servidor de Gemini saturado ($code). Intenta de nuevo en unos segundos."
+            else -> "Error HTTP $code: ${apiMessage ?: "Fallo al comunicarse con Gemini."}"
+        }
     }
 }

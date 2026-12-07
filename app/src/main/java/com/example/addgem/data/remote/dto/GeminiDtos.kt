@@ -41,9 +41,7 @@ data class ResponseSchema(
                 "options" to SchemaProperty(
                     type = "ARRAY",
                     description = "Exactamente 3 variantes distintas del texto procesado.",
-                    items = SchemaItem(type = "STRING"),
-                    minItems = 3,
-                    maxItems = 3
+                    items = SchemaItem(type = "STRING")
                 )
             ),
             required = listOf("options")
@@ -55,9 +53,7 @@ data class ResponseSchema(
 data class SchemaProperty(
     val type: String,
     val description: String? = null,
-    val items: SchemaItem? = null,
-    val minItems: Int? = null,
-    val maxItems: Int? = null
+    val items: SchemaItem? = null
 )
 
 @Serializable
