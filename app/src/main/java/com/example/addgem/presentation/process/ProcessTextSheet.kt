@@ -47,6 +47,7 @@ fun ProcessTextSheet(
     uiState: ProcessTextUiState,
     onActionClick: (QuickAction) -> Unit,
     onOptionConfirmed: (String) -> Unit,
+    onOptionCopied: (String) -> Unit,
     onOpenSettings: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -178,7 +179,8 @@ fun ProcessTextSheet(
                             index = index + 1,
                             text = optionText,
                             isReadOnly = uiState.isReadOnly,
-                            onClick = { onOptionConfirmed(optionText) }
+                            onClick = { onOptionConfirmed(optionText) },
+                            onCopyClick = { onOptionCopied(optionText) }
                         )
                     }
                 }
@@ -192,7 +194,8 @@ private fun OptionCard(
     index: Int,
     text: String,
     isReadOnly: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onCopyClick: () -> Unit
 ) {
     ElevatedCard(
         onClick = onClick,
@@ -210,6 +213,20 @@ private fun OptionCard(
                     color = MaterialTheme.colorScheme.primary
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (!isReadOnly) {
+                        IconButton(
+                            onClick = onCopyClick,
+                            modifier = Modifier.size(28.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.ContentCopy,
+                                contentDescription = "Copiar opción",
+                                modifier = Modifier.size(16.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                    }
                     Icon(
                         imageVector = if (isReadOnly) Icons.Rounded.ContentCopy else Icons.Rounded.Check,
                         contentDescription = null,

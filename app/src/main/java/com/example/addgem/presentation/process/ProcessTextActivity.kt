@@ -21,14 +21,20 @@ class ProcessTextActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val selectedText = intent
-            ?.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)
-            ?.toString()
-            .orEmpty()
+        val isSendAction = intent?.action == Intent.ACTION_SEND
 
-        val isReadOnly = intent
-            ?.getBooleanExtra(Intent.EXTRA_PROCESS_TEXT_READONLY, false)
-            ?: false
+        val selectedText = if (isSendAction) {
+            intent?.getStringExtra(Intent.EXTRA_TEXT).orEmpty()
+        } else {
+            intent?.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString().orEmpty()
+        }
+
+        // Desde "Compartir" Android no permite reemplazo directo, así que entra en modo copiar
+        val isReadOnly = if (isSendAction) {
+            true
+        } else {
+            intent?.getBooleanExtra(Intent.EXTRA_PROCESS_TEXT_READONLY, false) ?: false
+        }
 
         if (selectedText.isBlank()) {
             finish()
@@ -45,7 +51,10 @@ class ProcessTextActivity : ComponentActivity() {
                     uiState = uiState,
                     onActionClick = viewModel::onActionSelected,
                     onOptionConfirmed = { chosenText ->
-                        deliverResult(chosenText, uiState.isReadOnly)
+                        deliverResult(chosenText, forceCopy = uiState.isReadOnly)
+                    },
+                    onOptionCopied = { chosenText ->
+                        deliverResult(chosenText, forceCopy = true)
                     },
                     onOpenSettings = {
                         startActivity(Intent(this, MainActivity::class.java))
@@ -57,17 +66,23 @@ class ProcessTextActivity : ComponentActivity() {
         }
     }
 
-    private fun deliverResult(selectedOption: String, isReadOnly: Boolean) {
-        if (!isReadOnly) {
+    private fun deliverResult(selectedOption: String, forceCopy: Boolean) {
+        if (!forceCopy) {
+            // También se guarda en el portapapeles como respaldo por si la app (ej. Discord) ignora setResult
+            copyToClipboard(selectedOption)
             val resultIntent = Intent().apply {
                 putExtra(Intent.EXTRA_PROCESS_TEXT, selectedOption)
             }
             setResult(RESULT_OK, resultIntent)
         } else {
-            val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            clipboard.setPrimaryClip(ClipData.newPlainText("Gemini Result", selectedOption))
+            copyToClipboard(selectedOption)
             Toast.makeText(this, "Copiado al portapapeles", Toast.LENGTH_SHORT).show()
         }
         finish()
+    }
+
+    private fun copyToClipboard(text: String) {
+        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.setPrimaryClip(ClipData.newPlainText("Gemini Result", text))
     }
 }
